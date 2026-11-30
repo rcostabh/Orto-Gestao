@@ -2546,7 +2546,7 @@ async function bemvindoBoot(tk){
 }
 
 /* <publico-termo> termos para o paciente assinar (aviso prévio, atestado de alta, distrato): o texto (igual no sistema e no celular) e a página pública */
-const TM_TIT = { aviso_previo: 'Termo de ciência do aviso prévio', alta: 'Atestado de alta', distrato: 'Termo de distrato de contrato' };
+const TM_TIT = { aviso_previo: 'Termo de ciência do aviso prévio', alta: 'Atestado de alta', distrato: 'Termo de distrato de contrato', contrato_clinico: 'Contrato do tratamento clínico' };
 const TM_MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const tmData = iso => { if (!iso) return '___/___/______'; const s = String(iso).slice(0, 10).split('-'); return s[2] + '/' + s[1] + '/' + s[0]; };
 const tmExt = iso => { const s = String(iso || '').slice(0, 10).split('-').map(Number); return s.length === 3 && s[0] ? s[2] + ' de ' + TM_MESES[s[1] - 1] + ' de ' + s[0] : ''; };
@@ -2590,6 +2590,15 @@ function termoHtml(t, o){
     : '<div class="as"><i></i><span>' + esc(U.razao_social || '') + '<br><small>' + (k === 'distrato' ? 'CONTRATADA' : 'Clínica') + '</small></span></div>';
   const rod = t.assinado_em ? 'Assinado eletronicamente por ' + esc(t.assinante_nome || '') + ' em ' + tmData(tmDiaSP(t.assinado_em)) + ' às ' + new Date(t.assinado_em).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) + (t.ip ? ' · IP ' + esc(t.ip) : '') + ' · documento nº ' + t.id
     : 'Documento nº ' + (t.id || '') + ' · emitido em ' + tmData(emit) + (o.pendente ? ' · aguardando assinatura' : '');
+  if (k === 'contrato_clinico') {
+    let h = String((t.dados && t.dados.html) || '');
+    const nm = t.assinante_nome ? '<small style="display:block;color:#444">Assinado por ' + esc(t.assinante_nome) + (t.assinante_tipo === 'responsavel' ? ' (responsável)' : '') + '</small>' : '';
+    h = h.replace('<!--ASS_PAC-->', t.assinatura_png ? '<img alt="Assinatura" src="' + esc(t.assinatura_png) + '" style="max-width:90%;max-height:70px;display:block;margin:0 auto -4px">' + nm : '');
+    h = h.replace('<!--RODAPE-->', '<div style="margin-top:28px;border-top:1px solid #ccc;padding-top:6px;font:10.5px Arial,sans-serif;color:#666">' + rod + '</div>');
+    if (t.cancelado_em) h = h.replace('<div class="pg">', '<div class="pg" style="position:relative"><div style="position:absolute;top:40%;left:0;right:0;text-align:center;font:800 64px Arial;color:rgba(200,0,0,.18);transform:rotate(-18deg)">CANCELADO</div>');
+    if (o.imprimir) h = h.replace('<body>', '<body><div class="bar"><button onclick="window.print()">Imprimir / salvar em PDF</button></div>');
+    return h;
+  }
   const css = '@page{size:A4;margin:16mm 16mm 14mm}*{box-sizing:border-box}body{margin:0;font:13.5px/1.55 Arial,Helvetica,sans-serif;color:#111;background:' + (o.embutido ? '#fff' : '#e9ebef') + '}'
     + '.pg{background:#fff;max-width:210mm;margin:' + (o.embutido ? '0 auto' : '12px auto') + ';padding:' + (o.embutido ? '18px' : '16mm') + ';position:relative}'
     + '.cab{display:flex;gap:16px;align-items:center;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:16px}.cab img{max-height:58px;max-width:200px;object-fit:contain}.cab .un{font-size:11.5px;color:#444;line-height:1.4}.cab .un b{font-size:13px;color:#111}'
@@ -2639,9 +2648,12 @@ async function termoBoot(tk){
       if ($('#tm-cv').dataset.tem !== '1') { er.textContent = 'Faça a assinatura no quadro.'; return; }
       const tp = menor ? ($('input[name="tm-tp"]:checked') || {}).value : 'paciente';
       const b = $('#tm-ok'); b.disabled = true;
-      const x = await sb.rpc('termo_assinar_link', { p_token: tk, p_cpf: cpf, p_nome: nome, p_tipo: tp, p_png: $('#tm-cv').toDataURL('image/png'), p_ua: navigator.userAgent });
+      const png = $('#tm-cv').toDataURL('image/png');
+      const x = await sb.rpc('termo_assinar_link', { p_token: tk, p_cpf: cpf, p_nome: nome, p_tipo: tp, p_png: png, p_ua: navigator.userAgent });
       b.disabled = false; if (x.error) { er.textContent = erroTxt(x.error); return; }
-      v.innerHTML = '<div class="anam"><div class="sec ok"><h1>Documento assinado!</h1><p>Obrigado, ' + esc(d.primeiro_nome) + '. O documento foi assinado e gravado com segurança na ' + esc(d.clinica) + '. Você já pode fechar esta página.</p></div></div>';
+      v.innerHTML = '<div class="anam"><div class="sec ok"><h1>Documento assinado!</h1><p>Obrigado, ' + esc(d.primeiro_nome) + '. O documento foi assinado e gravado com segurança na ' + esc(d.clinica) + '. Abaixo está a sua via assinada: use Imprimir / salvar em PDF para guardar.</p></div>'
+        + '<iframe id="tm-via" title="Documento assinado" style="width:100%;height:70vh;border:1px solid #d5d9e0;border-radius:12px;background:#fff"></iframe></div>';
+      $('#tm-via').srcdoc = termoHtml(Object.assign({}, t, { assinado_em: new Date().toISOString(), assinante_nome: nome, assinante_tipo: tp, assinatura_png: png }), { imprimir: true });
     });
   };
 }
