@@ -445,7 +445,7 @@ dialog[open]{display:flex;flex-direction:column;max-height:calc(100dvh - 20px)}
 .pp-scan{position:absolute;left:0;right:0;height:140px;background:linear-gradient(to bottom,transparent,rgba(255,154,46,.06),transparent);animation:pp-scan 7s linear infinite;pointer-events:none}
 @keyframes pp-scan{from{top:-140px}to{top:100%}}
 .pp-wrap{position:relative;display:flex;flex-direction:column;gap:28px}
-.pp-panel{position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.015));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 1px rgba(255,154,46,.25),0 30px 80px -30px rgba(0,0,0,.8)}
+.pp-panel{position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.015));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 1px rgba(255,154,46,.25),0 30px 80px -30px rgba(0,0,0,.8)}
 .pp-panel-c{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 1px rgba(76,242,255,.3),0 0 50px -20px rgba(76,242,255,.5),0 30px 80px -30px rgba(0,0,0,.8)}
 .pp-panel-r{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 1px rgba(255,77,122,.45),0 0 50px -20px rgba(255,77,122,.6)}
 .pp-row{display:flex;flex-wrap:wrap;gap:20px;align-items:stretch}
@@ -1101,7 +1101,7 @@ html[data-menu="future"] .bsc-l{background:rgba(255,255,255,.04);border-color:rg
 html[data-menu="future"] .bsc-l:focus-within{border-color:#22d3ee;background:rgba(255,255,255,.06);box-shadow:0 0 0 3px rgba(34,211,238,.14)}
 html[data-menu="future"] .side .eu{border-top-color:rgba(255,255,255,.08)}
 /* cards de vidro */
-html[data-menu="future"] .card,html[data-menu="future"] .kpi,html[data-menu="future"] .dci{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:20px;box-shadow:0 8px 30px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .25s var(--ease),border-color .25s,box-shadow .25s,background .25s}
+html[data-menu="future"] .card,html[data-menu="future"] .kpi,html[data-menu="future"] .dci{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:20px;box-shadow:0 8px 30px rgba(0,0,0,.28);transition:transform .25s var(--ease),border-color .25s,box-shadow .25s,background .25s}
 html[data-menu="future"] .kpi{border-radius:16px}
 html[data-menu="future"] .card:hover,html[data-menu="future"] .kpi:hover,html[data-menu="future"] .dci:hover{border-color:rgba(34,211,238,.38);box-shadow:0 10px 34px rgba(0,0,0,.35),0 0 26px rgba(34,211,238,.13);background:rgba(255,255,255,.055)}
 html[data-menu="future"] .kpi:hover,html[data-menu="future"] .tres .card:hover,html[data-menu="future"] .dk:hover,html[data-menu="future"] .dv-k:hover,html[data-menu="future"] .fx-k:hover,html[data-menu="future"] .pcc:hover,html[data-menu="future"] .dci:hover{transform:translateY(-3px)}
