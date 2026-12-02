@@ -85,6 +85,7 @@ input:focus{outline:2px solid var(--ac);outline-offset:1px}
 <div id="msg" hidden><main><h1 id="msg-t"></h1><p class="sub" id="msg-p"></p><button class="btn g" type="button" id="msg-sair">Sair</button></main></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="gal" accept="image/*" multiple hidden>
+<input type="file" id="pf" accept="image/*" capture="environment" hidden>
 <div class="vz" id="vz" hidden><img id="vz-img" alt=""><div class="bar"><span id="vz-t"></span><button class="btn g" type="button" id="vz-del" hidden>Excluir</button><button class="btn g" type="button" id="vz-x">Fechar</button></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -102,7 +103,7 @@ const INTRA = [['intra_frontal', 'Frontal (oclusão)'], ['intra_lateral_direita'
 const MOM = { inicial: 'Inicial', acompanhamento: 'Acompanhamento', final: 'Final' };
 const CAT = { extra: 'Extraoral', intra: 'Intraoral', raiox: 'Raio-X', outro: 'Outro' };
 const ROT = {}; EXTRA.concat(INTRA).forEach(x => ROT[x[0]] = x[1]); ROT.livre = 'Foto avulsa'; ROT.rx_outro = 'Raio-X';
-let EU = null, PAC = null, DOCS = [], URLS = {}, MO = 'inicial', pend = null, subindo = 0;
+let PFOTO = null, EU = null, PAC = null, DOCS = [], URLS = {}, MO = 'inicial', pend = null, subindo = 0;
 const pode = p => !!EU && (EU.acesso_total || (EU.permissoes || []).includes(p));
 function erroTxt(e){ const m = String((e && (e.message || e.error_description)) || e || ''); if (/Invalid login|invalid_credentials/i.test(m)) return 'Usuário ou senha incorretos.'; if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Sem conexão com a internet. Tente de novo.'; return m || 'Algo deu errado.'; }
 function toast(t){ const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 3200); }
@@ -152,7 +153,8 @@ $('#volta').addEventListener('click', busca);
 function aba(n){ $('#t-foto').setAttribute('aria-selected', n === 'foto'); $('#t-gal').setAttribute('aria-selected', n === 'gal'); $('#pn-foto').hidden = n !== 'foto'; $('#pn-gal').hidden = n !== 'gal'; }
 $('#t-foto').addEventListener('click', () => aba('foto')); $('#t-gal').addEventListener('click', () => aba('gal'));
 async function carregar(){
-  DOCS = []; URLS = {};
+  DOCS = []; URLS = {}; PFOTO = null;
+  if (pode('pacientes.foto')) { try { const f = await sb.rpc('paciente_foto', { p_paciente: PAC.id }); PFOTO = f.error ? null : (f.data || null); } catch (x) {} }
   if (pode('documentacao.ver')) {
     const r = await sb.rpc('documentos_lista', { p_paciente: PAC.id });
     if (!r.error) { DOCS = r.data || []; if (DOCS.length) { const s = await sb.storage.from(BUCKET).createSignedUrls(DOCS.map(d => d.caminho), 3600); (s.data || []).forEach(u => { if (u.signedUrl) URLS[u.path] = u.signedUrl; }); } }
@@ -164,11 +166,13 @@ const CAM_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 function tile(cat, t){ const u = ultima(t[0]), url = u && URLS[u.caminho]; return '<button type="button" class="tile' + (u ? ' ok' : '') + '" data-cat="' + cat + '" data-tipo="' + t[0] + '">' + (url ? '<img src="' + esc(url) + '" alt="">' : '<span class="cam">' + CAM_ICO + '</span>') + (u ? '<span class="ck">✓</span>' : '') + '<span class="lb">' + esc(t[1]) + '</span></button>'; }
 function telaFoto(){
   const envia = pode('documentacao.enviar');
-  $('#pn-foto').innerHTML = envia ? '<h2>Extraorais</h2><div class="grid">' + EXTRA.map(t => tile('extra', t)).join('') + '</div><h2>Intraorais</h2><div class="grid">' + INTRA.map(t => tile('intra', t)).join('') + '</div>'
+  const pfH = pode('pacientes.foto') ? '<h2>Foto de perfil</h2><div class="grid"><button type="button" class="tile' + (PFOTO ? ' ok' : '') + '" id="pf-tile">' + (PFOTO ? '<img src="' + esc(PFOTO) + '" alt="">' : '<span class="cam">' + CAM_ICO + '</span>') + (PFOTO ? '<span class="ck">✓</span>' : '') + '<span class="lb">' + (PFOTO ? 'Trocar foto de perfil' : 'Foto de perfil') + '</span></button></div><p class="sub" style="margin:4px 0 0">Aparece no cadastro do paciente e no app dele.</p>' : '';
+  $('#pn-foto').innerHTML = pfH + (envia ? '<h2>Extraorais</h2><div class="grid">' + EXTRA.map(t => tile('extra', t)).join('') + '</div><h2>Intraorais</h2><div class="grid">' + INTRA.map(t => tile('intra', t)).join('') + '</div>'
     + '<h2>Outras</h2><div class="grid">' + tile('extra', ['livre', 'Outra extraoral']) + tile('intra', ['livre', 'Outra intraoral']) + '</div>'
     + '<h2>Da galeria</h2><label class="fld"><span>Tipo</span><select class="sel" id="g-cat"><option value="extra">Extraoral</option><option value="intra">Intraoral</option><option value="raiox">Raio-X</option><option value="outro">Outro</option></select></label><button class="btn g" type="button" id="g-btn" style="width:100%">Escolher fotos da galeria</button><p class="sub" style="margin-top:6px">Toque numa posição para abrir a câmera. A foto vai direto para a ficha do paciente.</p>'
-    : '<p class="sub">Seu perfil não pode enviar fotos.</p>';
-  $$('#pn-foto .tile').forEach(b => b.addEventListener('click', () => { pend = { cat: b.dataset.cat, tipo: b.dataset.tipo, el: b }; $('#cam').value = ''; $('#cam').click(); }));
+    : (pfH ? '' : '<p class="sub">Seu perfil não pode enviar fotos.</p>'));
+  const pt = $('#pf-tile'); if (pt) pt.addEventListener('click', () => { $('#pf').value = ''; $('#pf').click(); });
+  $$('#pn-foto .tile:not(#pf-tile)').forEach(b => b.addEventListener('click', () => { pend = { cat: b.dataset.cat, tipo: b.dataset.tipo, el: b }; $('#cam').value = ''; $('#cam').click(); }));
   const g = $('#g-btn'); if (g) g.addEventListener('click', () => { $('#gal').value = ''; $('#gal').click(); });
 }
 function galeria(){
@@ -210,6 +214,19 @@ async function enviar(f, cat, tipo, el){
 }
 $('#cam').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; if (!f || !pend) return; const p = pend; pend = null; if (await enviar(f, p.cat, p.tipo, p.el) && PAC) carregar(); });
 $('#gal').addEventListener('change', async e => { const fs = Array.from(e.target.files || []); if (!fs.length) return; const cat = $('#g-cat').value, tipo = cat === 'raiox' ? 'rx_outro' : 'livre'; let ok = 0; for (const f of fs) { if (await enviar(f, cat, tipo, null)) ok++; } if (ok && PAC) carregar(); });
+/* foto de perfil: recorte 3 × 4 (retrato), centralizado, como no cadastro do paciente */
+function perfil34(f){
+  return new Promise((ok, no) => { const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => { URL.revokeObjectURL(url); const w = img.naturalWidth, h = img.naturalHeight; let cw = w, ch = w * 4 / 3; if (ch > h) { ch = h; cw = h * 3 / 4; }
+      const c = document.createElement('canvas'); c.width = 180; c.height = 240; c.getContext('2d').drawImage(img, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, 180, 240);
+      let q = .82, d = c.toDataURL('image/jpeg', q); while (d.length > 110000 && q > .4) { q -= .12; d = c.toDataURL('image/jpeg', q); } ok(d); };
+    img.onerror = () => { URL.revokeObjectURL(url); no(new Error('Não foi possível ler a foto.')); }; img.src = url; });
+}
+$('#pf').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; if (!f || !PAC) return; const t = $('#pf-tile'); if (t) t.classList.add('up');
+  try { const d = await perfil34(f); const r = await sb.rpc('paciente_foto_salvar', { p_paciente: PAC.id, p_foto: d }); if (r.error) throw r.error; PFOTO = d; toast('Foto de perfil salva.'); telaFoto(); }
+  catch (x) { toast(erroTxt(x)); if (t) { t.classList.remove('up'); t.classList.add('bad'); } }
+});
 window.addEventListener('beforeunload', e => { if (subindo) { e.preventDefault(); e.returnValue = ''; } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 

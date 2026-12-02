@@ -2593,7 +2593,14 @@ function termoHtml(t, o){
   if (k === 'contrato_clinico') {
     let h = String((t.dados && t.dados.html) || '');
     const nm = t.assinante_nome ? '<small style="display:block;color:#444">Assinado por ' + esc(t.assinante_nome) + (t.assinante_tipo === 'responsavel' ? ' (responsável)' : '') + '</small>' : '';
-    h = h.replace('<!--ASS_PAC-->', t.assinatura_png ? '<img alt="Assinatura" src="' + esc(t.assinatura_png) + '" style="max-width:90%;max-height:70px;display:block;margin:0 auto -4px">' + nm : '');
+    // as assinaturas ficam acima da linha (a imagem "senta" sobre o traço), como no contrato de ortodontia
+    const sobre = 'position:absolute;left:50%;bottom:100%;transform:translateX(-50%);max-width:92%;max-height:80px;margin-bottom:-6px';
+    h = h.replace('.ass div{border-top', '.ass div{position:relative;border-top').replace('gap:34px 36px;margin-top:46px', 'gap:100px 36px;margin-top:100px');
+    h = h.replace('<!--ASS_PAC-->', t.assinatura_png ? '<img alt="Assinatura do contratante" src="' + esc(t.assinatura_png) + '" style="' + sobre + '">' : '');
+    if (nm) h = h.replace('<br>CONTRATANTE', '<br>CONTRATANTE' + nm);
+    const ca = t.clinica_assinatura, cImg = ca && ca.png ? '<img alt="Assinatura da clínica" src="' + esc(ca.png) + '" style="' + sobre + '">' : '', cNm = ca && ca.png && ca.responsavel ? '<small style="display:block;color:#444">Assinado por ' + esc(ca.responsavel) + '</small>' : '';
+    if (h.includes('<!--ASS_CLI-->')) h = h.replace('<!--ASS_CLI-->', cImg).replace('<br>CONTRATADA', '<br>CONTRATADA' + cNm);
+    else if (cImg) h = h.replace(/<div>([^<]*)<br>CONTRATADA/, (m, n) => '<div>' + cImg + n + '<br>CONTRATADA' + cNm);
     h = h.replace('<!--RODAPE-->', '<div style="margin-top:28px;border-top:1px solid #ccc;padding-top:6px;font:10.5px Arial,sans-serif;color:#666">' + rod + '</div>');
     if (t.cancelado_em) h = h.replace('<div class="pg">', '<div class="pg" style="position:relative"><div style="position:absolute;top:40%;left:0;right:0;text-align:center;font:800 64px Arial;color:rgba(200,0,0,.18);transform:rotate(-18deg)">CANCELADO</div>');
     if (o.imprimir) h = h.replace('<body>', '<body><div class="bar"><button onclick="window.print()">Imprimir / salvar em PDF</button></div>');
