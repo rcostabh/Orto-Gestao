@@ -2435,7 +2435,7 @@ async function ctrBoot(tk){
       if ($('#ct-cv').dataset.tem !== '1') { er.textContent = 'Faça a assinatura no quadro.'; return; }
       const tp = menor ? ($('input[name="ct-tp"]:checked') || {}).value : 'paciente';
       const b = $('#ct-ok'); b.disabled = true;
-      const x = await sb.rpc('contrato_assinar_link', { p_token: tk, p_cpf: cpf, p_nome: nome, p_tipo: tp, p_png: $('#ct-cv').toDataURL('image/png'), p_ua: navigator.userAgent, p_ciencias: ctrCienciasLer($('#ct-doc')) });
+      const x = await sb.rpc('contrato_assinar_link', { p_token: tk, p_cpf: cpf, p_nome: nome, p_tipo: tp, p_png: assPng($('#ct-cv')), p_ua: navigator.userAgent, p_ciencias: ctrCienciasLer($('#ct-doc')) });
       b.disabled = false; if (x.error) { er.textContent = erroTxt(x.error); return; }
       v.innerHTML = '<div class="anam"><div class="sec ok"><h1>Contrato assinado!</h1><p>Obrigado, ' + esc(d.primeiro_nome) + '. Seu contrato foi assinado e gravado com segurança na ' + esc(d.clinica) + '. Você já pode fechar esta página.</p></div></div>';
     });
@@ -2497,7 +2497,7 @@ async function lgpdBoot(tk){
       if ($('#lg-cv').dataset.tem !== '1') { er.textContent = 'Faça a assinatura no quadro.'; return; }
       const tp = menor ? ($('input[name="lg-tp"]:checked') || {}).value : 'paciente';
       const b = $('#lg-ok'); b.disabled = true;
-      const x = await sb.rpc('lgpd_assinar_link', { p_token: tk, p_cpf: cpf, p_nome: nome, p_tipo: tp, p_escolhas: esc2, p_png: $('#lg-cv').toDataURL('image/png'), p_ua: navigator.userAgent });
+      const x = await sb.rpc('lgpd_assinar_link', { p_token: tk, p_cpf: cpf, p_nome: nome, p_tipo: tp, p_escolhas: esc2, p_png: assPng($('#lg-cv')), p_ua: navigator.userAgent });
       b.disabled = false; if (x.error) { er.textContent = erroTxt(x.error); return; }
       v.innerHTML = '<div class="anam"><div class="sec ok"><h1>Tudo certo!</h1><p>Obrigado, ' + esc(d.primeiro_nome) + '. Suas autorizações foram assinadas e gravadas com segurança na ' + esc(d.clinica) + '. Você já pode fechar esta página.</p></div></div>';
     });
@@ -2551,6 +2551,17 @@ const TM_MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'j
 const tmData = iso => { if (!iso) return '___/___/______'; const s = String(iso).slice(0, 10).split('-'); return s[2] + '/' + s[1] + '/' + s[0]; };
 const tmExt = iso => { const s = String(iso || '').slice(0, 10).split('-').map(Number); return s.length === 3 && s[0] ? s[2] + ' de ' + TM_MESES[s[1] - 1] + ' de ' + s[0] : ''; };
 const tmDiaSP = ts => { try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }); } catch (_) { return String(ts || '').slice(0, 10); } };
+/* assinatura: recorta o espaço em branco em volta do traço (fica do tamanho certo sobre a linha do contrato) */
+function assPng(cv){
+  try {
+    const w = cv.width, h = cv.height, px = cv.getContext('2d').getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (px[i + 3] > 20 && (px[i] < 200 || px[i + 1] < 200 || px[i + 2] < 200)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+    if (x1 < 0) return cv.toDataURL('image/png');
+    const m = 6; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(w - 1, x1 + m); y1 = Math.min(h - 1, y1 + m);
+    const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext('2d').drawImage(cv, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+    return o.toDataURL('image/png');
+  } catch (e) { return cv.toDataURL('image/png'); }
+}
 function termoHtml(t, o){
   o = o || {}; const S = t.snap || {}, U = S.unidade || {}, P = S.paciente || {}, C = S.contrato || {}, D = S.dentista, A = S.aviso || {}, k = t.tipo, obs = t.dados && t.dados.obs;
   const cpf = x => x ? 'CPF ' + mCPF(x) : 'CPF não informado', menor = !!P.resp_nome, ctr = C.id ? 'nº ' + String(C.id).padStart(4, '0') + (C.data ? ', firmado em ' + tmData(C.data) : '') : '';
@@ -2594,7 +2605,7 @@ function termoHtml(t, o){
     let h = String((t.dados && t.dados.html) || '');
     const nm = t.assinante_nome ? '<small style="display:block;color:#444">Assinado por ' + esc(t.assinante_nome) + (t.assinante_tipo === 'responsavel' ? ' (responsável)' : '') + '</small>' : '';
     // as assinaturas ficam acima da linha (a imagem "senta" sobre o traço), como no contrato de ortodontia
-    const sobre = 'position:absolute;left:50%;bottom:100%;transform:translateX(-50%);max-width:92%;max-height:80px;margin-bottom:-6px';
+    const sobre = 'position:absolute;left:50%;bottom:100%;transform:translateX(-50%);max-width:92%;max-height:80px;margin-bottom:3px;object-fit:contain';
     h = h.replace('.ass div{border-top', '.ass div{position:relative;border-top').replace('gap:34px 36px;margin-top:46px', 'gap:100px 36px;margin-top:100px');
     h = h.replace('<!--ASS_PAC-->', t.assinatura_png ? '<img alt="Assinatura do contratante" src="' + esc(t.assinatura_png) + '" style="' + sobre + '">' : '');
     if (nm) h = h.replace('<br>CONTRATANTE', '<br>CONTRATANTE' + nm);
@@ -2655,7 +2666,7 @@ async function termoBoot(tk){
       if ($('#tm-cv').dataset.tem !== '1') { er.textContent = 'Faça a assinatura no quadro.'; return; }
       const tp = menor ? ($('input[name="tm-tp"]:checked') || {}).value : 'paciente';
       const b = $('#tm-ok'); b.disabled = true;
-      const png = $('#tm-cv').toDataURL('image/png');
+      const png = assPng($('#tm-cv'));
       const x = await sb.rpc('termo_assinar_link', { p_token: tk, p_cpf: cpf, p_nome: nome, p_tipo: tp, p_png: png, p_ua: navigator.userAgent });
       b.disabled = false; if (x.error) { er.textContent = erroTxt(x.error); return; }
       v.innerHTML = '<div class="anam"><div class="sec ok"><h1>Documento assinado!</h1><p>Obrigado, ' + esc(d.primeiro_nome) + '. O documento foi assinado e gravado com segurança na ' + esc(d.clinica) + '. Abaixo está a sua via assinada: use Imprimir / salvar em PDF para guardar.</p></div>'
