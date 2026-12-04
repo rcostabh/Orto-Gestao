@@ -222,6 +222,7 @@ dialog[open]::backdrop{background:rgba(8,18,22,.55);backdrop-filter:blur(3px)}
 .cbt-l{border-top:1px solid var(--line)}.cbt-i{display:flex;align-items:center;gap:12px;padding:9px 16px;border-bottom:1px solid var(--line)}.cbt-i:last-child{border-bottom:0}
 .cbt-ck input{width:18px;height:18px;accent-color:var(--ok);cursor:pointer}.cbt-x{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}.cbt-x b{font-size:14px}.cbt-x small{font-size:12.5px;color:var(--muted)}
 .cbt-i.ok .cbt-x b{text-decoration:line-through;color:var(--muted)}
+.ajg{display:grid;gap:10px}.ajg-i{margin:0}.ajg-i summary{cursor:pointer;display:flex;flex-direction:column;gap:2px}.ajg-i summary small{color:var(--muted);font-size:12.5px}.ajg-i ul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 .rld-av{margin:0 0 12px}.rld-ks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}.rld-k{display:flex;flex-direction:column;gap:2px;margin:0}.rld-k span{font-size:13px;color:var(--muted)}.rld-k b{font-size:30px;letter-spacing:-.02em}.rld-k small{font-size:12.5px;color:var(--muted)}.rld-k.r b{color:#f87171}.rld-k.a b{color:#fbbf24}.rld-k.g b{color:#34d399}
 .rld-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;align-items:start}.rld-sec{margin:0}.rld-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}.rld-h h2{margin:0;font-size:16px}
 .rld-t{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}.rld-t.r{color:#f87171;background:rgba(248,113,113,.14)}.rld-t.a{color:#d97706;background:rgba(251,191,36,.16)}.rld-t.g{color:#059669;background:rgba(52,211,153,.16)}
@@ -2413,6 +2414,24 @@ function contratoHtml(d, o){
 }
 
 /* <publico-contrato> página pública: o paciente assina o contrato no celular dele (link ou QR Code) */
+/* ---------- página pública do Pix: o paciente abre pelo link e paga pelo QR Code ou copia e cola ---------- */
+async function pixBoot(tk){
+  ['v-login', 'v-app', 'v-conf'].forEach(i => { const e = document.getElementById(i); if (e) e.hidden = true; });
+  const v = $('#v-anam'); v.hidden = false; v.innerHTML = '<div class="anam"><p>Carregando...</p></div>';
+  const r = await sb.rpc('pix_publico', { p_token: tk });
+  if (r.error || !r.data) { v.innerHTML = '<div class="anam"><h1>Pagamento por Pix</h1><p class="err">Não foi possível abrir agora. Tente novamente em instantes.</p></div>'; return; }
+  const d = r.data;
+  if (d.situacao !== 'ok') { v.innerHTML = '<div class="anam"><h1>Pagamento por Pix</h1><p>' + (d.situacao === 'paga' ? 'Este pagamento já foi recebido. Obrigado!' : d.situacao === 'cancelada' ? 'Este Pix foi cancelado. Peça um novo à clínica.' : 'Este link não é válido. Peça um novo à clínica.') + '</p></div>'; return; }
+  const des = Number(d.desconto) || 0, venc = dBR(d.vencimento);
+  let qr = ''; try { qr = '<div style="display:grid;place-items:center;padding:12px;background:#fff;border-radius:16px;margin:8px auto;width:max-content">' + QR.svg(d.copia, 240) + '</div>'; } catch (_) { qr = ''; }
+  v.innerHTML = '<div class="anam"><h1>Olá, ' + esc(d.primeiro_nome || '') + '!</h1><p class="sub">Pagamento de ' + esc(d.descricao || 'parcela') + ' para a ' + esc(d.clinica || 'clínica') + '.</p>'
+    + '<div class="sec"><p style="margin:0;font-size:22px"><b>' + reais(Math.max(0, Number(d.valor) - des)) + '</b></p>'
+    + (des > 0 ? '<p class="sub" style="margin:4px 0 0">Valor com desconto para pagar até ' + venc + '. Depois do vencimento: ' + reais(d.valor) + '.</p>' : '<p class="sub" style="margin:4px 0 0">Vencimento: ' + venc + '.</p>')
+    + qr + '<p class="sub" style="text-align:center;margin:0">Abra o app do seu banco, escolha Pix e leia o QR Code, ou use o copia e cola.</p>'
+    + '<label class="t" for="px-c" style="margin-top:12px">Pix copia e cola</label><input id="px-c" readonly value="' + esc(d.copia || '') + '">'
+    + '<button class="btn" type="button" id="px-cp" style="margin-top:10px;width:100%">Copiar código Pix</button><p class="sub" id="px-ok" role="status" style="text-align:center"></p></div></div>';
+  $('#px-cp').addEventListener('click', async () => { try { await navigator.clipboard.writeText(d.copia); $('#px-ok').textContent = 'Código copiado. Cole no app do seu banco, em Pix copia e cola.'; } catch (_) { $('#px-c').select(); $('#px-ok').textContent = 'Selecione o código acima e copie.'; } });
+}
 async function ctrBoot(tk){
   ['v-login', 'v-app', 'v-conf'].forEach(i => { const e = document.getElementById(i); if (e) e.hidden = true; });
   const v = $('#v-anam'); v.hidden = false; v.innerHTML = '<div class="anam"><p>Carregando...</p></div>';
