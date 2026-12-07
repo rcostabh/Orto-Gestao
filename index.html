@@ -162,6 +162,18 @@ html[data-clean] .aba{max-width:180px}html[data-clean] .aba[aria-selected="true"
 .cl-pl{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
 .cl-pl b{display:block;font-size:15px}.cl-pl span{display:block;font-size:14px;color:var(--muted);margin-top:2px}.cl-ok{margin:6px 0 2px;font-size:15px;color:var(--muted)}
 .cl-ind{margin:4px 0 14px}#cl-ind-box[hidden]{display:none}
+/* Agenda na Clean: uma linha de controles e filas como etiquetas */
+html[data-clean] .agbar{flex-wrap:wrap;row-gap:8px}html[data-clean] .agbar .lgd{margin:0;font-size:12.5px;color:var(--muted)}
+html[data-clean] .agbar > .pill.nu{display:none}html[data-clean] .head:has(+ .agbar){margin-bottom:6px}
+.cl-agesp{flex:1 1 8px}.cl-agmais{position:relative}
+.cl-agm-pn{position:absolute;right:0;top:calc(100% + 6px);z-index:40;display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:210px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);padding:8px}.cl-agm-pn[hidden]{display:none}
+.cl-agm-pn .agz{justify-content:space-between}.cl-agm-pn > .btn{justify-content:flex-start;text-align:left}
+html[data-clean] #atd .atd{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+html[data-clean] #atd .atc{flex:0 0 auto;min-height:36px;align-items:center;padding:4px 14px;border-radius:999px;border-left-width:1px;box-shadow:none;gap:6px}
+html[data-clean] #atd .atc > .atm, html[data-clean] #atd .atc > small, html[data-clean] #atd .atc .atn small{display:none}
+html[data-clean] #atd .atc .atl{font-size:13px;letter-spacing:0;text-transform:none}html[data-clean] #atd .atc .atn{font-size:14px}
+html[data-clean] #atd .atc.crit{border-color:var(--red)}html[data-clean] #atd .atc.warn{border-color:#e0a000}html[data-clean] #atd .atc.crit .atw{color:var(--red)}html[data-clean] #atd .atc.warn .atw{color:var(--warn)}html[data-clean] #atd .atc.early .atw{color:#1769d6}
+.atc .atw{display:none}html[data-clean] #atd .atc .atw{display:inline;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
 .bq-h{margin:10px 2px 4px;font:600 12px var(--font);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 @media (max-width:720px){.cl-busca{flex:0 0 42px;padding:0;justify-content:center}.cl-busca span{display:none}}
 .item:hover{background:rgba(255,255,255,.07)} .item[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
